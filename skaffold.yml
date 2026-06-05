@@ -1,0 +1,48 @@
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: skaffold-demo
+
+# ── Build ──────────────────────────────────────────
+build:
+  local:
+    push: false        # use local images, don't push to registry
+  artifacts:
+
+    - image: core
+      context: backend/core      # build context = ./core folder
+      sync:
+        manual:             # paths are relative to ./core context
+          - src: '**/*.js'     # NOT 'core/**/*.js' ← that would fail
+            dest: /app
+          - src: '**/*.json'
+            dest: /app
+
+    - image: service2
+      context: backend/service2
+      sync:
+        manual:
+          - src: '**/*.js'
+            dest: /app
+          - src: '**/*.json'
+            dest: /app
+
+# ── Manifests ──────────────────────────────────────
+manifests:
+  rawYaml:
+    - k8s/coreDeployment.yml
+    - k8s/service2deployment.yml
+    - k8s/coreservice.yml
+    - k8s/service2Service.yml
+    - k8s/ingress.yml
+
+# ── Port Forwarding ────────────────────────────────
+portForward:
+  - resourceType: service
+    resourceName: core-service
+    port: 80
+    localPort: 3000
+  - resourceType: service
+    resourceName: service2-service
+    port: 80
+    localPort: 4000
